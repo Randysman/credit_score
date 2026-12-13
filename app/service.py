@@ -1,5 +1,11 @@
+
+import logging
+
 import numpy as np
 import pandas as pd
+
+
+logger = logging.getLogger(__name__)
 
 
 RAW_FEATURES = [
@@ -17,7 +23,7 @@ RAW_FEATURES = [
 
 
 class InvalidRiskScoreError(ValueError):
-    """The model output or decision threshold is not a valid probability."""
+    """The model failed to produce a valid risk score."""
 
 
 class CreditScoringService:
@@ -33,25 +39,62 @@ class CreditScoringService:
             model_config['threshold']
         )
 
+        self.positive_class = model_config['positive_class']
+
+        if not 0 < self.threshold < 1:
+            raise ValueError(
+                'Risk threshold must be between 0 and 1'
+            )
+
+        if not callable(
+            getattr(self.model, 'predict_proba', None)
+        ):
+            raise ValueError(
+                'Model does not support probability prediction'
+            )
+
+        self.classes = np.asarray(
+            self.model.classes_
+        )
+
+        if (
+            self.classes.shape != (2,)
+            or set(self.classes.tolist()) != {0, 1}
+        ):
+            raise ValueError(
+                'Expected binary classification with classes 0 and 1'
+            )
+
+        if self.positive_class != 1:
+            raise ValueError(
+                'Positive class must represent default (class 1)'
+            )
+
+        self.positive_class_index = int(
+            np.flatnonzero(
+                self.classes == self.positive_class
+            )[0]
+        )
+
     def prepare_input(
         self,
         data: dict
     ) -> pd.DataFrame:
-        row = {}
+        missing_features = [
+            feature
+            for feature in RAW_FEATURES
+            if feature not in data or data[feature] is None
+        ]
 
-        for feature in RAW_FEATURES:
-            value = data.get(
-                feature,
-                np.nan
+        if missing_features:
+            raise InvalidRiskScoreError(
+                f'Missing required features: {missing_features}'
             )
 
-            row[feature] = (
-                np.nan
-                if value is None
-                else value
-            )
-
-        return pd.DataFrame([row])
+        return pd.DataFrame(
+            [data],
+            columns=RAW_FEATURES
+        )
 
     def predict_risk(
         self,
@@ -61,11 +104,52 @@ class CreditScoringService:
             data
         )
 
-        probability = float(self.model.predict_proba(dataframe)[0, 1])
+        try:
+            probabilities = np.asarray(
+                self.model.predict_proba(dataframe),
+                dtype=float
+            )
 
-        # A positive range check rejects NaN and infinities before classification.
-        if not (0 <= probability <= 1 and 0 <= self.threshold <= 1):
-            raise InvalidRiskScoreError('Invalid probability or risk threshold')
+        except Exception as error:
+            logger.exception(
+                'Credit scoring inference failed'
+            )
+
+            raise InvalidRiskScoreError(
+                'Model inference failed'
+            ) from error
+
+        if probabilities.shape != (1, 2):
+            raise InvalidRiskScoreError(
+                'Unexpected probability output shape'
+            )
+
+        if not np.isfinite(probabilities).all():
+            raise InvalidRiskScoreError(
+                'Model returned non-finite probabilities'
+            )
+
+        if (
+            (probabilities < 0).any()
+            or (probabilities > 1).any()
+        ):
+            raise InvalidRiskScoreError(
+                'Model returned probabilities outside [0, 1]'
+            )
+
+        if not np.isclose(
+            probabilities[0].sum(),
+            1.0,
+            rtol=0,
+            atol=1e-6
+        ):
+            raise InvalidRiskScoreError(
+                'Model probabilities do not sum to 1'
+            )
+
+        probability = float(
+            probabilities[0, self.positive_class_index]
+        )
 
         risk_class = (
             'high'
