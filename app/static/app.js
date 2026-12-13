@@ -26,31 +26,19 @@ const dialog = find('#application-dialog');
 const closeForm = dialog.querySelector('.close');
 const form = find('#application');
 const profile = find('#profile');
-const dependents = find('#dependents');
 const historyFields = find('#history');
 const review = find('#review');
 const outcome = find('#outcome');
 const back = find('#back');
 const next = form.querySelector('[type=submit]');
 const error = find('#error');
-const modes = form.querySelectorAll('[data-mode]');
+const steps = [profile, historyFields, review];
+const inputs = [...form.querySelectorAll('input[name]')];
+const submitLabel = 'Узнать решение';
 const ratios = ['DebtRatio', 'RevolvingUtilizationOfUnsecuredLines'];
-let full = true;
 let current = profile;
 let busy = false;
 let editing = false;
-
-function chooseMode(complete) {
-    if (complete !== full) editing = false;
-    full = complete;
-    modes.forEach(button => button.setAttribute('aria-pressed', (button.dataset.mode === 'full') === full));
-    dependents.hidden = !full;
-    dependents.querySelector('input').disabled = !full;
-    profile.querySelectorAll('input').forEach(input => input.required = full || input.name === 'age');
-    find('#requirements').textContent = full
-        ? 'Заполните все поля. На следующем шаге укажите сведения о кредитах и просрочках.'
-        : 'Обязателен только возраст. Неизвестные значения можно пропустить. Для решения понадобится полная анкета.';
-}
 
 historyFields.querySelectorAll('.counter-row').forEach(row => {
     const input = row.querySelector('input');
@@ -78,16 +66,10 @@ find('#no-late').onclick = () => {
     historyFields.querySelectorAll('input[id^="late-"]').forEach(input => input.value = '0');
 };
 
-function selectedInputs() {
-    const fields = full ? [profile, historyFields] : [profile];
-    return fields.flatMap(section => [...section.querySelectorAll('input')]).filter(input => !input.disabled);
-}
-
 function showReview() {
-    find('#history-summary').hidden = !full;
     find('#review-profile').replaceChildren();
     find('#review-history').replaceChildren();
-    for (const input of selectedInputs()) {
+    for (const input of inputs) {
         const list = input.closest('fieldset') === profile ? find('#review-profile') : find('#review-history');
         const row = document.createElement('div');
         const title = document.createElement('dt');
@@ -108,19 +90,14 @@ review.querySelectorAll('[data-edit]').forEach(button => {
     };
 });
 
-function submitLabel() {
-    return full ? 'Узнать решение' : 'Проверить анкету';
-}
-
 function showStep(target, resultTitle) {
-    const steps = full ? [profile, historyFields, review] : [profile, review];
     const done = target === outcome;
     const step = done ? steps.length : steps.indexOf(target) + 1;
     form.classList.toggle('backwards', !done && steps.indexOf(target) < steps.indexOf(current));
     current = target;
     if (current === review) editing = false;
     error.hidden = true;
-    for (const section of [profile, historyFields, review]) {
+    for (const section of steps) {
         section.disabled = section.hidden = section !== target;
     }
     outcome.hidden = !done;
@@ -132,10 +109,10 @@ function showStep(target, resultTitle) {
     }[target.id];
     if (target === historyFields) find('#title').setAttribute('aria-describedby', 'demo-note');
     else find('#title').removeAttribute('aria-describedby');
-    back.hidden = target === profile || (done && !full);
+    back.hidden = target === profile;
     back.textContent = done ? 'Новая анкета' : 'Назад';
-    next.textContent = done ? (full ? 'Готово' : 'Дополнить анкету')
-        : target === review ? submitLabel() : editing ? 'К проверке данных' : 'Продолжить';
+    next.textContent = done ? 'Готово'
+        : target === review ? submitLabel : editing ? 'К проверке данных' : 'Продолжить';
     if (target === review) showReview();
     dialog.scrollTop = 0;
     find('#title').focus({preventScroll: true});
@@ -144,7 +121,6 @@ function showStep(target, resultTitle) {
 function restart() {
     form.reset();
     editing = false;
-    chooseMode(true);
     showStep(profile);
 }
 
@@ -161,17 +137,10 @@ dialog.onclose = () => {
     form.reset();
     review.querySelectorAll('dl').forEach(list => list.replaceChildren());
 };
-modes.forEach(button => {
-    button.onclick = () => {
-        if (button.getAttribute('aria-pressed') === 'true') return;
-        chooseMode(button.dataset.mode === 'full');
-        showStep(profile);
-    };
-});
 back.onclick = () => {
     editing = false;
     if (current === outcome) restart();
-    else showStep(current === review && full ? historyFields : profile);
+    else showStep(current === review ? historyFields : profile);
 };
 
 const results = {
@@ -184,16 +153,11 @@ const results = {
         title: 'Предварительное одобрение не получено',
         icon: 'info',
         description: 'По указанным данным заявка не прошла предварительную проверку. Окончательное решение принимает банк после рассмотрения заявки.'
-    },
-    needs_full_application: {
-        title: 'Нужна полная анкета',
-        icon: 'file',
-        description: 'Для предварительного решения заполните оставшиеся поля. Уже введённые данные перенесены в полную анкету.'
     }
 };
 
 function showOutcome(data) {
-    if (!Object.hasOwn(results, data.status) || full === (data.status === 'needs_full_application')) {
+    if (!Object.hasOwn(results, data.status)) {
         throw new Error('Unexpected application status');
     }
     const result = results[data.status];
@@ -206,25 +170,19 @@ function showOutcome(data) {
 form.onsubmit = async event => {
     event.preventDefault();
     if (busy) return;
-    if (current === outcome) {
-        if (full) return dialog.close();
-        chooseMode(true);
-        return showStep(profile);
-    }
-    if (current !== review) return showStep(current === profile && full && !editing ? historyFields : review);
+    if (current === outcome) return dialog.close();
+    if (current !== review) return showStep(current === profile && !editing ? historyFields : review);
 
     const payload = {};
-    for (const input of selectedInputs()) {
-        if (input.value !== '') {
-            payload[input.name] = input.valueAsNumber / (ratios.includes(input.name) ? 100 : 1);
-        }
+    for (const input of inputs) {
+        payload[input.name] = input.valueAsNumber / (ratios.includes(input.name) ? 100 : 1);
     }
 
     busy = next.disabled = back.disabled = closeForm.disabled = review.disabled = true;
     next.textContent = 'Проверяем…';
     error.hidden = true;
     try {
-        const response = await fetch(full ? '/predict' : '/predict/quick', {
+        const response = await fetch('/predict', {
             method: 'POST',
             headers: {'Content-Type': 'application/json'},
             body: JSON.stringify(payload),
@@ -234,7 +192,7 @@ form.onsubmit = async event => {
             showOutcome(await response.json());
         } else {
             const details = response.status === 422 ? (await response.json()).detail : null;
-            const field = Array.isArray(details) && selectedInputs().find(input =>
+            const field = Array.isArray(details) && inputs.find(input =>
                 details.some(item => item.loc?.at(-1) === input.name));
             if (field) {
                 editing = true;
@@ -255,7 +213,7 @@ form.onsubmit = async event => {
         busy = next.disabled = back.disabled = closeForm.disabled = false;
         if (current === review) {
             review.disabled = false;
-            next.textContent = submitLabel();
+            next.textContent = submitLabel;
         }
     }
 };

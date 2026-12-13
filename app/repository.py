@@ -1,6 +1,6 @@
 from datetime import datetime
 
-from sqlalchemy import Boolean, DateTime, Float, Integer, String, create_engine, func, select
+from sqlalchemy import DateTime, Float, Integer, String, create_engine, func, select
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, sessionmaker
 
 
@@ -31,14 +31,14 @@ class ApplicationRepository:
     def initialize(self) -> None:
         Base.metadata.create_all(self.engine)
 
-    def save(self, data: dict, prediction: dict, application_type: str) -> None:
+    def save(self, data: dict, prediction: dict) -> None:
         with self.sessions.begin() as session:
             session.add(ApplicationRecord(
-                application_type=application_type,
+                application_type='full',
                 age=data['age'],
-                monthly_income=data.get('MonthlyIncome'),
-                debt_ratio=data.get('DebtRatio'),
-                revolving_utilization=data.get('RevolvingUtilizationOfUnsecuredLines'),
+                monthly_income=data['MonthlyIncome'],
+                debt_ratio=data['DebtRatio'],
+                revolving_utilization=data['RevolvingUtilizationOfUnsecuredLines'],
                 default_probability=prediction['default_probability'],
                 risk_class=prediction['risk_class'],
                 threshold=prediction['threshold'],
@@ -46,24 +46,27 @@ class ApplicationRepository:
 
     def summary(self) -> dict:
         with self.sessions() as session:
-            total = session.scalar(select(func.count()).select_from(ApplicationRecord)) or 0
-            high = session.scalar(select(func.count()).select_from(ApplicationRecord).where(ApplicationRecord.risk_class == 'high')) or 0
-            quick = session.scalar(select(func.count()).select_from(ApplicationRecord).where(ApplicationRecord.application_type == 'quick')) or 0
-            average = session.scalar(select(func.avg(ApplicationRecord.default_probability))) or 0
-            recent = session.scalars(select(ApplicationRecord).order_by(
+            # Keep historical demo records out of both the totals and the latest 100.
+            eligible = ApplicationRecord.application_type == 'full'
+            total, high, average = session.execute(
+                select(
+                    func.count(),
+                    func.count().filter(ApplicationRecord.risk_class == 'high'),
+                    func.avg(ApplicationRecord.default_probability),
+                ).where(eligible)
+            ).one()
+            recent = session.scalars(select(ApplicationRecord).where(eligible).order_by(
                 ApplicationRecord.created_at.desc(), ApplicationRecord.id.desc()
             ).limit(100)).all()
             return {
                 'total': total,
                 'high_risk': high,
                 'low_risk': total - high,
-                'quick': quick,
-                'average_probability': float(average),
+                'average_probability': float(average or 0),
                 'applications': [
                     {
                         'id': row.id,
                         'created_at': row.created_at.isoformat() if row.created_at else None,
-                        'type': row.application_type,
                         'age': row.age,
                         'monthly_income': row.monthly_income,
                         'debt_ratio': row.debt_ratio,

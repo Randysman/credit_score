@@ -16,6 +16,10 @@ RAW_FEATURES = [
 ]
 
 
+class InvalidRiskScoreError(ValueError):
+    """The model output or decision threshold is not a valid probability."""
+
+
 class CreditScoringService:
     def __init__(
         self,
@@ -49,16 +53,6 @@ class CreditScoringService:
 
         return pd.DataFrame([row])
 
-    def get_missing_features(
-        self,
-        data: dict
-    ) -> list[str]:
-        return [
-            feature
-            for feature in RAW_FEATURES
-            if data.get(feature) is None
-        ]
-
     def predict_risk(
         self,
         data: dict
@@ -67,9 +61,11 @@ class CreditScoringService:
             data
         )
 
-        probability = self.model.predict_proba(
-            dataframe
-        )[0, 1]
+        probability = float(self.model.predict_proba(dataframe)[0, 1])
+
+        # A positive range check rejects NaN and infinities before classification.
+        if not (0 <= probability <= 1 and 0 <= self.threshold <= 1):
+            raise InvalidRiskScoreError('Invalid probability or risk threshold')
 
         risk_class = (
             'high'
@@ -78,7 +74,7 @@ class CreditScoringService:
         )
 
         return {
-            'default_probability': float(probability),
+            'default_probability': probability,
             'risk_class': risk_class,
             'threshold': self.threshold
         }

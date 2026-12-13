@@ -26,14 +26,12 @@ from app.config import (
 from app.schemas import (
     CreditApplication,
     ModelInfoResponse,
-    PredictionResponse,
-    QuickCreditApplication,
-    QuickPredictionResponse
+    PredictionResponse
 )
 from app.security import verify_internal_api_key
 from app.service import (
-    RAW_FEATURES,
-    CreditScoringService
+    CreditScoringService,
+    InvalidRiskScoreError
 )
 from app.repository import ApplicationRepository
 
@@ -208,50 +206,9 @@ def health(
 
 
 @app.post(
-    '/predict/quick',
-    response_model=QuickPredictionResponse,
-    summary='Check completeness of the short application'
-)
-def predict_quick(
-    application: QuickCreditApplication,
-    request: Request
-) -> QuickPredictionResponse:
-    data = application.model_dump(
-        by_alias=True,
-        exclude_none=True
-    )
-
-    service = (
-        request.app.state.scoring_service
-    )
-
-    prediction = service.predict_risk(
-        data
-    )
-    request.app.state.repository.save(data, prediction, 'quick')
-
-    missing_features = (
-        service.get_missing_features(
-            data
-        )
-    )
-
-    return QuickPredictionResponse(
-        provided_features=(
-            len(RAW_FEATURES)
-            - len(missing_features)
-        ),
-        total_features=len(
-            RAW_FEATURES
-        ),
-        missing_features=missing_features
-    )
-
-
-@app.post(
     '/predict',
     response_model=PredictionResponse,
-    summary='Preliminary assessment of the full application'
+    summary='Preliminary assessment of a credit application'
 )
 def predict(
     application: CreditApplication,
@@ -265,10 +222,15 @@ def predict(
         request.app.state.scoring_service
     )
 
-    prediction = service.predict_risk(
-        data
-    )
-    request.app.state.repository.save(data, prediction, 'full')
+    try:
+        prediction = service.predict_risk(data)
+    except InvalidRiskScoreError as error:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail='Credit assessment is temporarily unavailable'
+        ) from error
+
+    request.app.state.repository.save(data, prediction)
 
     return PredictionResponse(
         status='preapproved' if prediction['risk_class'] == 'low' else 'not_preapproved'

@@ -3,37 +3,6 @@ from typing import Literal
 from pydantic import BaseModel, ConfigDict, Field
 
 
-class QuickCreditApplication(BaseModel):
-    model_config = ConfigDict(
-        populate_by_name=True,
-        extra='forbid'
-    )
-
-    age: int = Field(
-        ge=18,
-        le=120,
-        description='Age of the borrower'
-    )
-
-    MonthlyIncome: float | None = Field(
-        default=None,
-        ge=0,
-        description='Monthly income'
-    )
-
-    DebtRatio: float | None = Field(
-        default=None,
-        ge=0,
-        description='Debt ratio'
-    )
-
-    RevolvingUtilizationOfUnsecuredLines: float | None = Field(
-        default=None,
-        ge=0,
-        description='Utilization of unsecured credit lines'
-    )
-
-
 class CreditApplication(BaseModel):
     model_config = ConfigDict(
         populate_by_name=True,
@@ -97,14 +66,6 @@ class CreditApplication(BaseModel):
 class PredictionResponse(BaseModel):
     status: Literal['preapproved', 'not_preapproved']
     is_preliminary: bool = True
-
-
-class QuickPredictionResponse(BaseModel):
-    status: Literal['needs_full_application'] = 'needs_full_application'
-    is_preliminary: bool = True
-    provided_features: int
-    total_features: int
-    missing_features: list[str]
 
 
 class ModelMetrics(BaseModel):

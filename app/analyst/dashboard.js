@@ -5,7 +5,7 @@ current.setAttribute('aria-current', 'page');
 document.title = find('h1').textContent = current.textContent;
 find('#subtitle').textContent = registry
     ? 'Анкеты и результаты предварительной проверки'
-    : 'Сводка за всё время · все типы анкет';
+    : 'Сводка по результатам предварительной оценки';
 find('.metrics').hidden = registry;
 find('.charts').hidden = registry;
 find('.quality').hidden = registry;
@@ -28,10 +28,6 @@ const groups = {
         ['45–59 лет', row => row.age >= 45 && row.age < 60],
         ['60+ лет', row => row.age >= 60]
     ],
-    type: [
-        ['Короткая', row => row.type === 'quick'],
-        ['Полная', row => row.type === 'full']
-    ],
     debt: [
         ['До 30%', row => row.debt_ratio != null && row.debt_ratio < .3],
         ['30–50%', row => row.debt_ratio >= .3 && row.debt_ratio < .5],
@@ -51,13 +47,11 @@ async function loadDashboard() {
         const data = await response.json();
         applications = data.applications;
         find('#total').textContent = data.total.toLocaleString('ru-RU');
-        find('#quick').textContent = `Коротких анкет — ${data.quick.toLocaleString('ru-RU')}`;
-        for (const level of ['high', 'low']) {
-            const count = data[level + '_risk'];
-            find('#' + level).textContent = count.toLocaleString('ru-RU');
-            find('#' + level + '-share').textContent = data.total
-                ? percent.format(count / data.total) + ' от всех оценок' : '—';
-        }
+        find('#approval-rate').textContent = data.total ? percent.format(data.low_risk / data.total) : '—';
+        find('#approved').textContent = 'Низкий риск · ' + data.low_risk.toLocaleString('ru-RU');
+        find('#high').textContent = data.high_risk.toLocaleString('ru-RU');
+        find('#high-share').textContent = data.total
+            ? percent.format(data.high_risk / data.total) + ' от всех оценок' : '—';
         find('#average').textContent = data.total ? percent.format(data.average_probability) : '—';
         filterApplications();
         find('#updated').textContent = 'Обновлено в ' + new Date().toLocaleTimeString('ru-RU');
@@ -72,12 +66,10 @@ async function loadDashboard() {
     }
 }
 
-const filters = [find('#type'), find('#level')];
+const levelFilter = find('#level');
 const query = new URLSearchParams(location.search);
-for (const select of filters) {
-    const value = query.get(select.id);
-    if (value && [...select.options].some(option => option.value === value)) select.value = value;
-}
+const initialLevel = query.get('level');
+if (initialLevel === 'high' || initialLevel === 'low') levelFilter.value = initialLevel;
 
 const lookup = find('#lookup');
 const band = find('#band');
@@ -94,9 +86,7 @@ function interval(index) {
 
 function syncLinks() {
     const params = new URLSearchParams();
-    for (const select of filters) {
-        if (select.value) params.set(select.id, select.value);
-    }
+    if (levelFilter.value) params.set('level', levelFilter.value);
     const suffix = params.size ? '?' + params : '';
     document.querySelectorAll('nav a, #open-registry').forEach(link => {
         link.href = link.pathname + suffix;
@@ -107,17 +97,16 @@ function syncLinks() {
 
 function filterApplications() {
     syncLinks();
-    const type = find('#type').value;
-    const level = find('#level').value;
+    const level = levelFilter.value;
     const id = registry ? lookup.value.trim() : '';
     band.hidden = bucket === null;
     if (!band.hidden) {
         band.textContent = 'Прогноз ' + interval(bucket) + ' ×';
         band.setAttribute('aria-label', 'Убрать фильтр по прогнозу ' + interval(bucket));
     }
-    find('#clear').hidden = !type && !level && !id && bucket === null;
+    find('#clear').hidden = !level && !id && bucket === null;
     selection = applications.filter(row =>
-        (!type || row.type === type) && (!level || row.risk_class === level) &&
+        (!level || row.risk_class === level) &&
         (!id || String(row.id) === id) && (bucket === null || probabilityBucket(row) === bucket)
     );
     find('#sample').textContent = `Выбрано ${selection.length} из ${applications.length} · максимум 100 последних расчётов`;
@@ -210,7 +199,6 @@ function recordValues(row) {
         ? precise : percent;
     return {
         time: row.created_at && Number.isFinite(created.getTime()) ? date.format(created) : '—',
-        type: row.type === 'quick' ? 'Короткая' : 'Полная',
         age: row.age,
         income: row.monthly_income == null ? '—' : row.monthly_income.toLocaleString('ru-RU') + ' ₽',
         debt: row.debt_ratio == null ? '—' : percent.format(row.debt_ratio),
@@ -223,7 +211,7 @@ function recordValues(row) {
 function openRecord(row, values) {
     const high = row.risk_class === 'high';
     find('#record-title').textContent = 'Заявка № ' + row.id;
-    find('#record-meta').textContent = values.type + ' анкета · ' + values.time;
+    find('#record-meta').textContent = values.time;
     find('#forecast').textContent = precise.format(row.probability);
     find('#limit').textContent = precise.format(row.threshold);
     const diff = (row.probability - row.threshold) * 100;
@@ -241,10 +229,9 @@ function openRecord(row, values) {
         pair.append(element('dt', label), element('dd', value));
         return pair;
     }));
-    find('#interpretation').textContent = row.type === 'quick'
-        ? 'По короткой анкете клиент получает просьбу дополнить данные. Решение по кредиту ещё не принято.'
-        : high ? 'Предварительное одобрение не получено.'
-            : 'Заявка предварительно одобрена. Сведений о выдаче кредита нет.';
+    find('#interpretation').textContent = high
+        ? 'Предварительное одобрение не получено.'
+        : 'Заявка предварительно одобрена. Сведений о выдаче кредита нет.';
     find('#record').showModal();
 }
 
@@ -259,8 +246,8 @@ function renderTable() {
         const number = element('td');
         number.append(button);
         tr.append(number);
-        const {time, type, age, income, debt, utilization, probability, threshold} = values;
-        for (const value of [time, type, age, income, debt, utilization, probability, threshold]) {
+        const {time, age, income, debt, utilization, probability, threshold} = values;
+        for (const value of [time, age, income, debt, utilization, probability, threshold]) {
             tr.append(element('td', value));
         }
         const high = row.risk_class === 'high';
@@ -287,12 +274,12 @@ band.onclick = () => {
 find('#clear').onclick = () => {
     bucket = null;
     lookup.value = '';
-    filters.forEach(select => select.value = '');
+    levelFilter.value = '';
     filterApplications();
-    find('#type').focus();
+    levelFilter.focus();
 };
 find('#refresh').onclick = loadDashboard;
-find('#type').onchange = find('#level').onchange = filterApplications;
+levelFilter.onchange = filterApplications;
 find('#segment').onchange = renderGroups;
 find('#sort').onchange = sortApplications;
 find('#prev').onclick = () => { page--; renderTable(); };

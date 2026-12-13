@@ -34,11 +34,11 @@
         <section class="metrics" aria-label="Сводка за всё время">
             <article class="card">
                 <h2><svg class="icon" aria-hidden="true"><use href="/static/icons.svg#layers"/></svg>Всего оценок</h2>
-                <strong id="total"></strong><small id="quick"></small>
+                <strong id="total"></strong><small>За всё время</small>
             </article>
             <article class="card low">
-                <h2><svg class="icon" aria-hidden="true"><use href="/static/icons.svg#shield"/></svg>Низкий риск</h2>
-                <strong id="low"></strong><small id="low-share"></small>
+                <h2><svg class="icon" aria-hidden="true"><use href="/static/icons.svg#shield"/></svg>Предварительно одобрено</h2>
+                <strong id="approval-rate"></strong><small id="approved"></small>
             </article>
             <article class="card high">
                 <h2><svg class="icon" aria-hidden="true"><use href="/static/icons.svg#pulse"/></svg>Повышенный риск</h2>
@@ -59,11 +59,6 @@
                 <svg class="icon" aria-hidden="true"><use href="/static/icons.svg#search"/></svg>
                 <input type="search" id="lookup" autocomplete="off" inputmode="numeric" placeholder="Номер заявки" aria-label="Точный номер заявки в выборке">
             </label>
-            <select id="type" aria-label="Тип оценки">
-                <option value="">Все анкеты</option>
-                <option value="quick">Короткие</option>
-                <option value="full">Полные</option>
-            </select>
             <select id="level" aria-label="Уровень риска">
                 <option value="">Все уровни риска</option>
                 <option value="low">Низкий риск</option>
@@ -94,7 +89,6 @@
                         <h2><svg class="icon" aria-hidden="true"><use href="/static/icons.svg#layers"/></svg>Сравнение групп</h2>
                         <select id="segment" aria-label="Группировать по">
                             <option value="age">Возраст</option>
-                            <option value="type">Тип анкеты</option>
                             <option value="debt">Нагрузка</option>
                         </select>
                     </div>
@@ -124,7 +118,7 @@
                     <table>
                         <thead>
                             <tr>
-                                <th>№</th><th>Дата и время</th><th>Анкета</th><th>Возраст</th><th>Доход</th>
+                                <th>№</th><th>Дата и время</th><th>Возраст</th><th>Доход</th>
                                 <th>Нагрузка</th><th>Доля лимита</th><th>Прогноз</th><th>Порог</th><th>Риск</th>
                             </tr>
                         </thead>
@@ -141,10 +135,10 @@
         <details class="card">
             <summary>Как анализировать эти данные</summary>
             <p>Фильтры действуют на последние 100 расчётов. Сводка за всё время остаётся прежней. Полноту данных считаем по доходу, долговой нагрузке и использованию лимита.</p>
-            <p>Сравните короткие и полные анкеты. Проверьте долю пропусков и размеры групп перед тем, как интерпретировать различия в среднем прогнозе. Прочерк в таблице означает пропуск. Нулевые значения учтены отдельно от пропусков.</p>
+            <p>Сравните группы по возрасту или долговой нагрузке. Проверьте долю пропусков и размеры групп перед тем, как интерпретировать различия в среднем прогнозе. Прочерк в таблице означает пропуск. Нулевые значения учтены отдельно от пропусков.</p>
             <p>Каждый расчёт считается отдельной заявкой. Повторные и тестовые расчёты могут повлиять на среднее. Интервалы на графиках включают левую границу и исключают правую, кроме последнего интервала.</p>
             <p>Класс риска определяется порогом на момент расчёта. В базе есть прогнозы, но нет фактических просрочек. По этим данным нельзя оценить точность модели или установить причину различий между группами.</p>
-            <p>Для полной анкеты прогноз ниже порога означает предварительное одобрение. При достижении или превышении порога одобрения нет. По короткой анкете клиент получает запрос на дополнение данных. Класс риска сам по себе не подтверждает выдачу кредита.</p>
+            <p>Доля предварительных одобрений показывает, у какой части заявок прогноз был ниже порога на момент оценки. Это соответствует низкому риску. При достижении или превышении порога одобрения нет. Предварительное одобрение не подтверждает выдачу кредита.</p>
         </details>
     </div>
 </main>

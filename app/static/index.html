@@ -110,7 +110,7 @@
         <div class="steps">
             <article><svg class="icon" aria-hidden="true"><use href="/static/icons.svg#chart"/></svg><h3>Рассчитайте платёж</h3><p>Измените сумму, срок или ставку и сравните ежемесячные расходы и переплату.</p></article>
             <article><svg class="icon" aria-hidden="true"><use href="/static/icons.svg#file"/></svg><h3>Заполните анкету</h3><p>Укажите доход и текущие обязательства. В демоверсии сведения из кредитной истории можно ввести вручную.</p></article>
-            <article><svg class="icon" aria-hidden="true"><use href="/static/icons.svg#shield"/></svg><h3>Узнайте результат</h3><p>По полной анкете вы получите предварительное решение. Окончательное решение о выдаче кредита принимает банк.</p></article>
+            <article><svg class="icon" aria-hidden="true"><use href="/static/icons.svg#shield"/></svg><h3>Узнайте результат</h3><p>После отправки анкеты вы получите предварительное решение. Окончательное решение о выдаче кредита принимает банк.</p></article>
         </div>
     </section>
     <section id="faq">
@@ -130,7 +130,7 @@
             </details>
             <details>
                 <summary>Какие данные сохраняются?</summary>
-                <p>Калькулятор работает в браузере. После отправки анкеты сохраняются указанные возраст, доход, долговая нагрузка и использование лимита, а также тип, время и результат оценки. Имя, телефон и паспортные данные не запрашиваются.</p>
+                <p>Калькулятор работает в браузере. После успешной оценки сохраняются возраст, доход, долговая нагрузка, использование лимита, время и результат оценки. Имя, телефон и паспортные данные не запрашиваются.</p>
             </details>
             <details>
                 <summary>Будет ли оформлен кредит после отправки анкеты?</summary>
@@ -164,23 +164,19 @@
     <h2 id="title" tabindex="-1"></h2>
     <form id="application" method="post" autocomplete="off">
         <fieldset id="profile">
-            <div class="modes" role="group" aria-label="Вид анкеты">
-                <button type="button" data-mode="full" aria-pressed="true">Полная анкета</button>
-                <button type="button" data-mode="quick" aria-pressed="false">Короткая анкета</button>
-            </div>
-            <p id="requirements"></p>
+            <p>Заполните все поля. На следующем шаге укажите сведения о кредитах и просрочках.</p>
             <div class="fields">
                 <label>Возраст, лет
                     <input type="number" name="age" min="18" max="120" required placeholder="35">
                 </label>
                 <label>Доход в месяц, ₽
-                    <input type="number" name="MonthlyIncome" min="0" step="any" placeholder="85 000">
+                    <input type="number" name="MonthlyIncome" min="0" step="any" required placeholder="85 000">
                 </label>
                 <label>Долговая нагрузка, %
-                    <input type="number" name="DebtRatio" min="0" step="any" placeholder="30">
+                    <input type="number" name="DebtRatio" min="0" step="any" required placeholder="30">
                 </label>
                 <label>Использовано лимита, %
-                    <input type="number" name="RevolvingUtilizationOfUnsecuredLines" min="0" step="any" placeholder="20">
+                    <input type="number" name="RevolvingUtilizationOfUnsecuredLines" min="0" step="any" required placeholder="20">
                 </label>
                 <label id="dependents">Количество иждивенцев
                     <input type="number" name="NumberOfDependents" min="0" required placeholder="0">
@@ -226,10 +222,8 @@
         <fieldset id="review" hidden disabled>
             <div class="review-head"><h3>Финансовое положение</h3><button type="button" class="link" data-edit="profile">Изменить</button></div>
             <dl id="review-profile"></dl>
-            <div id="history-summary">
-                <div class="review-head"><h3>Кредитная история</h3><button type="button" class="link" data-edit="history">Изменить</button></div>
-                <dl id="review-history"></dl>
-            </div>
+            <div class="review-head"><h3>Кредитная история</h3><button type="button" class="link" data-edit="history">Изменить</button></div>
+            <dl id="review-history"></dl>
             <p class="hint">После отправки сохранятся возраст, доход, долговая нагрузка, использование лимита и результат оценки. Кредит оформлен не будет.</p>
         </fieldset>
         <div id="outcome" hidden>

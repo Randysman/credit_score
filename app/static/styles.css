@@ -16,7 +16,7 @@ button, a {
 }
 button:disabled { cursor: wait; opacity: .65 }
 .wrap { width: min(1190px, 92%); margin-inline: auto }
-.bar, nav, .ends, .amount, dl div, .actions, .modes, summary {
+.bar, nav, .ends, .amount, dl div, .actions, summary {
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -237,9 +237,6 @@ dialog::backdrop { background: #0c193a80; backdrop-filter: blur(5px) }
 }
 dialog h2 { font-size: 29px; margin: 16px 0 24px; outline: none }
 fieldset { padding: 0; border: 0; min-width: 0 }
-.modes { padding: 4px; background: var(--soft); border-radius: 12px; margin-bottom: 16px }
-.modes button { flex: 1; min-height: 42px; font-size: 15px; border-radius: 9px }
-.modes [aria-pressed=true] { color: var(--blue); background: white; box-shadow: 0 2px 6px #1f46a51a }
 .fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin: 22px 0 }
 .fields label { display: flex; flex-direction: column; justify-content: space-between; font-size: 14px; font-weight: 500 }
 .fields input { width: 100%; display: block; margin-top: 6px; border-radius: 10px; padding: 12px; border: 1px solid #cbd4e4; font-size: 17px }
@@ -389,7 +386,6 @@ fieldset { padding: 0; border: 0; min-width: 0 }
     footer { flex-wrap: wrap; padding: 24px 0 }
     .actions { position: sticky; bottom: -22px; background: white; padding: 12px 0 16px; margin: 10px 0 -12px }
     dialog h2 { font-size: 24px; margin: 22px 0 18px }
-    .modes button { font-size: 13px }
     .actions { gap: 8px }
     .actions button { padding: 0 10px }
     .counter-row { font-size: 14px; gap: 8px }
