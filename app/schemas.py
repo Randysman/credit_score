@@ -1,12 +1,19 @@
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    Field,
+    field_validator
+)
 
 
 class CreditApplication(BaseModel):
     model_config = ConfigDict(
         populate_by_name=True,
-        extra='forbid'
+        extra='forbid',
+        allow_inf_nan=False,
+        strict=True
     )
 
     RevolvingUtilizationOfUnsecuredLines: float = Field(
@@ -61,6 +68,20 @@ class CreditApplication(BaseModel):
         ge=0,
         description='Number of dependents'
     )
+
+    @field_validator(
+        'NumberOfTime30_59DaysPastDueNotWorse',
+        'NumberOfTime60_89DaysPastDueNotWorse',
+        'NumberOfTimes90DaysLate'
+    )
+    @classmethod
+    def validate_delinquency_count(cls, value: int) -> int:
+        if value in (96, 98):
+            raise ValueError(
+                'Reserved delinquency values are not allowed'
+            )
+
+        return value
 
 
 class PredictionResponse(BaseModel):
