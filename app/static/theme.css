@@ -1,0 +1,36 @@
+:root {
+    --ink: #131d35;
+    --muted: #56637a;
+    --blue: #2854ea;
+    --tint: #eef3ff;
+    --line: #e2e7f0;
+    --soft: #f5f7fb;
+    --ease: cubic-bezier(.2, .75, .25, 1);
+    font: 16px/1.5 "Segoe UI", system-ui, sans-serif;
+    color: var(--ink);
+    color-scheme: light;
+}
+* { box-sizing: border-box }
+[hidden] { display: none !important }
+:focus-visible { outline: 3px solid #7396ff; outline-offset: 3px }
+.icon {
+    width: 1.3em;
+    height: 1.3em;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+@keyframes rise {
+    from { opacity: 0; transform: translateY(14px) }
+}
+@keyframes fade {
+    from { opacity: 0 }
+}
+@keyframes turn {
+    to { transform: rotate(1turn) }
+}
+@media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { transition: none !important; animation: none !important; scroll-behavior: auto !important }
+}

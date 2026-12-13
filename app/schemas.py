@@ -95,12 +95,12 @@ class CreditApplication(BaseModel):
 
 
 class PredictionResponse(BaseModel):
-    default_probability: float
-    risk_class: Literal['low', 'high']
-    threshold: float
+    status: Literal['preapproved', 'not_preapproved']
+    is_preliminary: bool = True
 
 
-class QuickPredictionResponse(PredictionResponse):
+class QuickPredictionResponse(BaseModel):
+    status: Literal['needs_full_application'] = 'needs_full_application'
     is_preliminary: bool = True
     provided_features: int
     total_features: int

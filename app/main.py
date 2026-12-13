@@ -1,4 +1,6 @@
 from contextlib import asynccontextmanager
+from pathlib import Path
+import secrets
 
 import joblib
 
@@ -6,14 +8,20 @@ from fastapi import (
     Depends,
     FastAPI,
     Request,
+    Response,
     HTTPException,
     status
 )
+from fastapi.responses import FileResponse
+from fastapi.security import HTTPBasic, HTTPBasicCredentials
+from fastapi.staticfiles import StaticFiles
 
 from app.config import (
     API_VERSION,
     MODEL_CONFIG_PATH,
-    MODEL_PATH
+    MODEL_PATH,
+    DATABASE_URL,
+    ANALYST_API_KEY,
 )
 from app.schemas import (
     CreditApplication,
@@ -27,6 +35,32 @@ from app.service import (
     RAW_FEATURES,
     CreditScoringService
 )
+from app.repository import ApplicationRepository
+
+
+ANALYST_AUTH = HTTPBasic(
+    auto_error=False
+)
+ANALYST_DIR = Path(__file__).parent / 'analyst'
+PRIVATE_HEADERS = {'Cache-Control': 'private, no-store'}
+
+
+def verify_analyst(
+    credentials: HTTPBasicCredentials | None = Depends(ANALYST_AUTH)
+) -> None:
+    if (
+        not ANALYST_API_KEY
+        or credentials is None
+        or not secrets.compare_digest(credentials.username, 'admin')
+        or not secrets.compare_digest(credentials.password, ANALYST_API_KEY)
+    ):
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail='Administrator authentication required',
+            headers={
+                'WWW-Authenticate': 'Basic'
+            }
+        )
 
 
 @asynccontextmanager
@@ -85,10 +119,14 @@ async def lifespan(
             model_config=model_config
         )
     )
+    repository = ApplicationRepository(DATABASE_URL)
+    repository.initialize()
+    app.state.repository = repository
 
     yield
 
     app.state.scoring_service = None
+    app.state.repository = None
 
 
 app = FastAPI(
@@ -101,17 +139,38 @@ app = FastAPI(
     lifespan=lifespan
 )
 
+app.mount('/static', StaticFiles(directory=Path(__file__).parent / 'static'), name='static')
 
-@app.get(
-    '/',
-    summary='API information'
-)
-def root() -> dict:
-    return {
-        'service': 'Credit Scoring API',
-        'version': API_VERSION,
-        'docs': '/docs'
-    }
+
+@app.get('/', include_in_schema=False)
+def root():
+    return FileResponse(Path(__file__).parent / 'static' / 'index.html')
+
+
+@app.get('/dashboard', include_in_schema=False, dependencies=[Depends(verify_analyst)])
+@app.get('/dashboard/applications', include_in_schema=False, dependencies=[Depends(verify_analyst)])
+def dashboard():
+    return FileResponse(ANALYST_DIR / 'dashboard.html', headers=PRIVATE_HEADERS)
+
+
+@app.get('/dashboard.css', include_in_schema=False, dependencies=[Depends(verify_analyst)])
+def dashboard_styles():
+    return FileResponse(ANALYST_DIR / 'dashboard.css', headers=PRIVATE_HEADERS)
+
+
+@app.get('/dashboard.js', include_in_schema=False, dependencies=[Depends(verify_analyst)])
+def dashboard_script():
+    return FileResponse(ANALYST_DIR / 'dashboard.js', headers=PRIVATE_HEADERS)
+
+
+@app.get('/analytics')
+def analytics(
+    request: Request,
+    response: Response,
+    _: None = Depends(verify_analyst)
+):
+    response.headers.update(PRIVATE_HEADERS)
+    return request.app.state.repository.summary()
 
 
 @app.get(
@@ -151,7 +210,7 @@ def health(
 @app.post(
     '/predict/quick',
     response_model=QuickPredictionResponse,
-    summary='Preliminary credit risk estimation'
+    summary='Check completeness of the short application'
 )
 def predict_quick(
     application: QuickCreditApplication,
@@ -169,6 +228,7 @@ def predict_quick(
     prediction = service.predict_risk(
         data
     )
+    request.app.state.repository.save(data, prediction, 'quick')
 
     missing_features = (
         service.get_missing_features(
@@ -177,8 +237,6 @@ def predict_quick(
     )
 
     return QuickPredictionResponse(
-        **prediction,
-        is_preliminary=True,
         provided_features=(
             len(RAW_FEATURES)
             - len(missing_features)
@@ -193,7 +251,7 @@ def predict_quick(
 @app.post(
     '/predict',
     response_model=PredictionResponse,
-    summary='Full credit risk estimation'
+    summary='Preliminary assessment of the full application'
 )
 def predict(
     application: CreditApplication,
@@ -210,9 +268,10 @@ def predict(
     prediction = service.predict_risk(
         data
     )
+    request.app.state.repository.save(data, prediction, 'full')
 
     return PredictionResponse(
-        **prediction
+        status='preapproved' if prediction['risk_class'] == 'low' else 'not_preapproved'
     )
 
 

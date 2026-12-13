@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="ru">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="color-scheme" content="light">
+    <title>Кабинет аналитика</title>
+    <link rel="icon" href="/static/mark.svg">
+    <link rel="stylesheet" href="/static/theme.css">
+    <link rel="stylesheet" href="/dashboard.css">
+</head>
+<body>
+<aside>
+    <strong><img src="/static/mark.svg" width="32" height="32" alt="">Аналитика</strong>
+    <nav aria-label="Аналитика">
+        <a href="/dashboard"><svg class="icon" aria-hidden="true"><use href="/static/icons.svg#chart"/></svg>Обзор заявок</a>
+        <a href="/dashboard/applications"><svg class="icon" aria-hidden="true"><use href="/static/icons.svg#file"/></svg>Реестр заявок</a>
+    </nav>
+    <div class="account"><svg class="icon" aria-hidden="true"><use href="/static/icons.svg#shield"/></svg>Кабинет аналитика</div>
+</aside>
+<main class="dashboard">
+    <div class="intro card-head">
+        <div>
+            <h1></h1>
+            <p id="subtitle"></p>
+        </div>
+        <div class="refresh">
+            <small id="updated"></small>
+            <button id="refresh"><svg class="icon" aria-hidden="true"><use href="/static/icons.svg#refresh"/></svg>Обновить</button>
+        </div>
+    </div>
+    <p id="message" role="status">Загружаем данные…</p>
+    <div id="content" hidden>
+        <section class="metrics" aria-label="Сводка за всё время">
+            <article class="card">
+                <h2><svg class="icon" aria-hidden="true"><use href="/static/icons.svg#layers"/></svg>Всего оценок</h2>
+                <strong id="total"></strong><small id="quick"></small>
+            </article>
+            <article class="card low">
+                <h2><svg class="icon" aria-hidden="true"><use href="/static/icons.svg#shield"/></svg>Низкий риск</h2>
+                <strong id="low"></strong><small id="low-share"></small>
+            </article>
+            <article class="card high">
+                <h2><svg class="icon" aria-hidden="true"><use href="/static/icons.svg#pulse"/></svg>Повышенный риск</h2>
+                <strong id="high"></strong><small id="high-share"></small>
+            </article>
+            <article class="card">
+                <h2><svg class="icon" aria-hidden="true"><use href="/static/icons.svg#target"/></svg>Средний прогноз</h2>
+                <strong id="average"></strong><small>Вероятность просрочки</small>
+            </article>
+        </section>
+
+        <div class="filters">
+            <div>
+                <h2>Последние расчёты</h2>
+                <p id="sample" role="status"></p>
+            </div>
+            <label id="search" hidden>
+                <svg class="icon" aria-hidden="true"><use href="/static/icons.svg#search"/></svg>
+                <input type="search" id="lookup" autocomplete="off" inputmode="numeric" placeholder="Номер заявки" aria-label="Точный номер заявки в выборке">
+            </label>
+            <select id="type" aria-label="Тип оценки">
+                <option value="">Все анкеты</option>
+                <option value="quick">Короткие</option>
+                <option value="full">Полные</option>
+            </select>
+            <select id="level" aria-label="Уровень риска">
+                <option value="">Все уровни риска</option>
+                <option value="low">Низкий риск</option>
+                <option value="high">Повышенный риск</option>
+            </select>
+            <button id="clear" hidden><svg class="icon" aria-hidden="true"><use href="/static/icons.svg#reset"/></svg>Сбросить</button>
+        </div>
+        <button id="band" hidden></button>
+        <p id="empty" class="card" hidden></p>
+        <div id="selection">
+            <dl class="sample-stats">
+                <div><dt>В выборке</dt><dd id="size"></dd></div>
+                <div><dt>Средний прогноз</dt><dd id="mean"></dd></div>
+                <div><dt>Повышенный риск</dt><dd id="elevated"></dd></div>
+                <div><dt>Без пропусков</dt><dd id="complete"></dd></div>
+            </dl>
+            <div class="charts">
+                <section class="card">
+                    <h2><svg class="icon" aria-hidden="true"><use href="/static/icons.svg#chart"/></svg>Распределение прогнозов</h2>
+                    <p>Число заявок по вероятности просрочки. Нажмите на столбец, чтобы открыть заявки в реестре.</p>
+                    <div class="histogram" id="histogram"></div>
+                    <div class="axis" aria-hidden="true">
+                        <span>0%</span><span>20%</span><span>40%</span><span>60%</span><span>80%</span><span>100%</span>
+                    </div>
+                </section>
+                <section class="card">
+                    <div class="card-head">
+                        <h2><svg class="icon" aria-hidden="true"><use href="/static/icons.svg#layers"/></svg>Сравнение групп</h2>
+                        <select id="segment" aria-label="Группировать по">
+                            <option value="age">Возраст</option>
+                            <option value="type">Тип анкеты</option>
+                            <option value="debt">Нагрузка</option>
+                        </select>
+                    </div>
+                    <p>Средний прогноз по группам и число заявок</p>
+                    <div id="groups"></div>
+                </section>
+            </div>
+            <section class="card quality">
+                <div>
+                    <h2><svg class="icon" aria-hidden="true"><use href="/static/icons.svg#target"/></svg>Полнота данных</h2>
+                    <p id="missing"></p>
+                    <div class="coverage" aria-hidden="true"><i></i></div>
+                </div>
+                <a id="open-registry" href="/dashboard/applications">Открыть реестр <svg class="icon" aria-hidden="true"><use href="/static/icons.svg#arrow"/></svg></a>
+            </section>
+            <section class="card records">
+                <div class="card-head">
+                    <h2><svg class="icon" aria-hidden="true"><use href="/static/icons.svg#history"/></svg>Заявки в выборке</h2>
+                    <select id="sort" aria-label="Сортировка">
+                        <option value="date">Сначала новые</option>
+                        <option value="desc">Сначала высокий прогноз</option>
+                        <option value="asc">Сначала низкий прогноз</option>
+                    </select>
+                </div>
+                <p>Нажмите на номер заявки, чтобы посмотреть данные анкеты и сравнить прогноз с порогом.</p>
+                <div class="scroll" tabindex="0" role="region" aria-label="Результаты расчётов">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>№</th><th>Дата и время</th><th>Анкета</th><th>Возраст</th><th>Доход</th>
+                                <th>Нагрузка</th><th>Доля лимита</th><th>Прогноз</th><th>Порог</th><th>Риск</th>
+                            </tr>
+                        </thead>
+                        <tbody></tbody>
+                    </table>
+                </div>
+                <div class="pager">
+                    <button class="outline" id="prev">Назад</button>
+                    <span id="page" role="status"></span>
+                    <button class="outline" id="next">Далее</button>
+                </div>
+            </section>
+        </div>
+        <details class="card">
+            <summary>Как анализировать эти данные</summary>
+            <p>Фильтры действуют на последние 100 расчётов. Сводка за всё время остаётся прежней. Полноту данных считаем по доходу, долговой нагрузке и использованию лимита.</p>
+            <p>Сравните короткие и полные анкеты. Проверьте долю пропусков и размеры групп перед тем, как интерпретировать различия в среднем прогнозе. Прочерк в таблице означает пропуск. Нулевые значения учтены отдельно от пропусков.</p>
+            <p>Каждый расчёт считается отдельной заявкой. Повторные и тестовые расчёты могут повлиять на среднее. Интервалы на графиках включают левую границу и исключают правую, кроме последнего интервала.</p>
+            <p>Класс риска определяется порогом на момент расчёта. В базе есть прогнозы, но нет фактических просрочек. По этим данным нельзя оценить точность модели или установить причину различий между группами.</p>
+            <p>Для полной анкеты прогноз ниже порога означает предварительное одобрение. При достижении или превышении порога одобрения нет. По короткой анкете клиент получает запрос на дополнение данных. Класс риска сам по себе не подтверждает выдачу кредита.</p>
+        </details>
+    </div>
+</main>
+<dialog id="record" aria-labelledby="record-title">
+    <form method="dialog"><button aria-label="Закрыть"><svg class="icon" aria-hidden="true"><use href="/static/icons.svg#close"/></svg></button></form>
+    <h2 id="record-title"></h2>
+    <p id="record-meta"></p>
+    <div class="comparison">
+        <dl>
+            <div><dt>Прогноз</dt><dd id="forecast"></dd></div>
+            <div><dt>Порог</dt><dd id="limit"></dd></div>
+        </dl>
+        <p id="difference"></p>
+    </div>
+    <dl id="record-fields"></dl>
+    <p id="interpretation"></p>
+</dialog>
+<script src="/dashboard.js"></script>
+</body>
+</html>

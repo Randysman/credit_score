@@ -1,0 +1,247 @@
+<!doctype html>
+<html lang="ru">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Потребительский кредит · Расчёт платежа</title>
+    <link rel="icon" href="/static/mark.svg">
+    <link rel="stylesheet" href="/static/theme.css">
+    <link rel="stylesheet" href="/static/styles.css">
+    <script type="module" src="/static/app.js"></script>
+</head>
+<body>
+<header>
+    <div class="wrap bar">
+        <a class="home" href="/"><img src="/static/mark.svg" width="32" height="32" alt="">Кредитование</a>
+        <button id="menu" aria-label="Меню" aria-expanded="false" aria-controls="sections">
+            <svg class="icon" aria-hidden="true"><use href="/static/icons.svg#menu"/></svg>
+        </button>
+        <nav id="sections" aria-label="Разделы страницы">
+            <a href="#calculator">Калькулятор</a>
+            <a href="#steps">Как это работает</a>
+            <a href="#faq">Вопросы и ответы</a>
+        </nav>
+        <button class="secondary" data-start>Заполнить анкету</button>
+    </div>
+</header>
+<main class="wrap">
+    <section class="hero">
+        <div>
+            <h1>Кредит на<br><span>любые цели</span></h1>
+            <p>Подберите сумму и срок, посмотрите график платежей и получите предварительное решение по анкете.</p>
+            <a href="#calculator" class="primary">Рассчитать платёж <svg class="icon" aria-hidden="true"><use href="/static/icons.svg#arrow"/></svg></a>
+        </div>
+        <img src="/static/credit.svg" width="650" height="440" alt="">
+    </section>
+
+    <section id="calculator">
+        <div class="section-head">
+            <h2>Кредитный калькулятор</h2>
+            <button type="reset" form="parameters" class="link"><svg class="icon" aria-hidden="true"><use href="/static/icons.svg#reset"/></svg>Сбросить</button>
+        </div>
+        <div class="calculator">
+            <form id="parameters">
+                <div class="parameter">
+                    <label for="amount">Сумма кредита</label>
+                    <div class="amount">
+                        <input id="amount" type="text" inputmode="numeric" required value="750 000" maxlength="12">
+                        <span>₽</span>
+                    </div>
+                    <input type="range" min="10000" max="5000000" step="10000" value="750000" aria-label="Сумма кредита, ползунок">
+                    <div class="ends"><span>10 000 ₽</span><span>5 000 000 ₽</span></div>
+                    <div class="presets" role="group" aria-label="Выбрать сумму">
+                        <button type="button" data-value="100000">100 тыс.</button>
+                        <button type="button" data-value="500000">500 тыс.</button>
+                        <button type="button" data-value="1000000">1 млн</button>
+                        <button type="button" data-value="3000000">3 млн</button>
+                    </div>
+                </div>
+                <div class="parameter">
+                    <label for="term">Срок кредита</label>
+                    <div class="amount">
+                        <input id="term" type="number" required min="3" max="84" step="1" value="36">
+                        <span>мес.</span>
+                    </div>
+                    <input type="range" min="3" max="84" step="1" value="36" aria-label="Срок кредита, ползунок">
+                    <div class="ends"><span>3 месяца</span><span>7 лет</span></div>
+                    <div class="presets" role="group" aria-label="Выбрать срок">
+                        <button type="button" data-value="12">1 год</button>
+                        <button type="button" data-value="36">3 года</button>
+                        <button type="button" data-value="60">5 лет</button>
+                        <button type="button" data-value="84">7 лет</button>
+                    </div>
+                </div>
+                <div class="parameter">
+                    <label for="rate">Годовая ставка для расчёта</label>
+                    <div class="amount">
+                        <input id="rate" type="number" required min="0" max="100" step="0.1" value="18">
+                        <span>%</span>
+                    </div>
+                    <input type="range" min="0" max="100" step="0.1" value="18" aria-label="Годовая ставка, ползунок">
+                    <div class="ends"><span>0%</span><span>100%</span></div>
+                </div>
+                <p id="calc-error" role="alert" hidden></p>
+            </form>
+            <div class="summary">
+                <div class="payment-head">
+                    <div>
+                        <p>Ежемесячный платёж</p>
+                        <output id="payment" for="amount term rate"></output>
+                    </div>
+                    <div class="breakdown" aria-hidden="true"></div>
+                </div>
+                <dl>
+                    <div><dt>Сумма кредита</dt><dd id="principal"></dd></div>
+                    <div><dt>Проценты за весь срок</dt><dd id="interest"></dd></div>
+                    <div><dt>Всего к возврату</dt><dd id="total"></dd></div>
+                </dl>
+                <button id="show-schedule" class="link" aria-haspopup="dialog">
+                    <svg class="icon" aria-hidden="true"><use href="/static/icons.svg#calendar"/></svg>График платежей
+                    <svg class="icon" aria-hidden="true"><use href="/static/icons.svg#chevron"/></svg>
+                </button>
+                <button class="primary" data-start>Перейти к анкете <svg class="icon" aria-hidden="true"><use href="/static/icons.svg#arrow"/></svg></button>
+            </div>
+        </div>
+        <p class="note">Расчёт примерный, без комиссий и страховки. Сумма, срок и ставка не влияют на результат проверки анкеты.</p>
+    </section>
+
+    <section id="steps">
+        <h2>Как это работает</h2>
+        <div class="steps">
+            <article><svg class="icon" aria-hidden="true"><use href="/static/icons.svg#chart"/></svg><h3>Рассчитайте платёж</h3><p>Измените сумму, срок или ставку и сравните ежемесячные расходы и переплату.</p></article>
+            <article><svg class="icon" aria-hidden="true"><use href="/static/icons.svg#file"/></svg><h3>Заполните анкету</h3><p>Укажите доход и текущие обязательства. В демоверсии сведения из кредитной истории можно ввести вручную.</p></article>
+            <article><svg class="icon" aria-hidden="true"><use href="/static/icons.svg#shield"/></svg><h3>Узнайте результат</h3><p>По полной анкете вы получите предварительное решение. Окончательное решение о выдаче кредита принимает банк.</p></article>
+        </div>
+    </section>
+    <section id="faq">
+        <h2>Вопросы и ответы</h2>
+        <div>
+            <details>
+                <summary>Как рассчитывается ежемесячный платёж?</summary>
+                <p>Калькулятор делит годовую ставку на 12 и рассчитывает равный платёж на каждый месяц. При нулевой ставке сумма кредита делится на число месяцев. В сводке суммы округлены до рубля, в графике — до копейки.</p>
+            </details>
+            <details>
+                <summary>На какую сумму действует предварительное одобрение?</summary>
+                <p>Результат относится только к данным анкеты. Сумма, срок и ставка из калькулятора не участвуют в проверке. Одобрение конкретной суммы и условий можно получить только в банке.</p>
+            </details>
+            <details>
+                <summary>Зачем вводить кредитную историю вручную?</summary>
+                <p>Этот шаг нужен только для демонстрации. В банковском приложении данные о кредитах и просрочках будут заполняться автоматически. Этот сервис не подключён к бюро кредитных историй и не запрашивает ваш отчёт.</p>
+            </details>
+            <details>
+                <summary>Какие данные сохраняются?</summary>
+                <p>Калькулятор работает в браузере. После отправки анкеты сохраняются указанные возраст, доход, долговая нагрузка и использование лимита, а также тип, время и результат оценки. Имя, телефон и паспортные данные не запрашиваются.</p>
+            </details>
+            <details>
+                <summary>Будет ли оформлен кредит после отправки анкеты?</summary>
+                <p>Анкета нужна только для предварительной оценки. Сервис не отправляет заявку в банк и не заключает кредитный договор.</p>
+            </details>
+        </div>
+    </section>
+</main>
+<footer class="wrap"><span>Расчёты приведены для ознакомления. Сервис не выдаёт кредиты.</span><a href="#" class="link">Наверх ↑</a></footer>
+
+<dialog id="schedule" aria-labelledby="schedule-title">
+    <form method="dialog"><button class="close" aria-label="Закрыть график"><svg class="icon" aria-hidden="true"><use href="/static/icons.svg#close"/></svg></button></form>
+    <h2 id="schedule-title">График платежей</h2>
+    <p id="schedule-terms"></p>
+    <div class="schedule-key"><span>Основной долг</span><span>Проценты</span></div>
+    <div id="repayment-bars" aria-hidden="true"></div>
+    <div class="schedule-scroll" tabindex="0" role="region" aria-label="Помесячный расчёт">
+        <table>
+            <thead><tr><th>Месяц</th><th>Платёж</th><th>Основной долг</th><th>Проценты</th><th>Остаток</th></tr></thead>
+            <tbody></tbody>
+        </table>
+    </div>
+    <p class="hint">Все суммы в рублях. Платежи округлены до копеек. Последний платёж учитывает разницу округления.</p>
+</dialog>
+<dialog id="application-dialog" aria-labelledby="title">
+    <button class="close" type="button" aria-label="Закрыть"><svg class="icon" aria-hidden="true"><use href="/static/icons.svg#close"/></svg></button>
+    <div class="step-head">
+        <span id="step"></span>
+        <div class="progress" aria-hidden="true"></div>
+    </div>
+    <h2 id="title" tabindex="-1"></h2>
+    <form id="application" method="post" autocomplete="off">
+        <fieldset id="profile">
+            <div class="modes" role="group" aria-label="Вид анкеты">
+                <button type="button" data-mode="full" aria-pressed="true">Полная анкета</button>
+                <button type="button" data-mode="quick" aria-pressed="false">Короткая анкета</button>
+            </div>
+            <p id="requirements"></p>
+            <div class="fields">
+                <label>Возраст, лет
+                    <input type="number" name="age" min="18" max="120" required placeholder="35">
+                </label>
+                <label>Доход в месяц, ₽
+                    <input type="number" name="MonthlyIncome" min="0" step="any" placeholder="85 000">
+                </label>
+                <label>Долговая нагрузка, %
+                    <input type="number" name="DebtRatio" min="0" step="any" placeholder="30">
+                </label>
+                <label>Использовано лимита, %
+                    <input type="number" name="RevolvingUtilizationOfUnsecuredLines" min="0" step="any" placeholder="20">
+                </label>
+                <label id="dependents">Количество иждивенцев
+                    <input type="number" name="NumberOfDependents" min="0" required placeholder="0">
+                </label>
+            </div>
+            <p class="hint">Долговая нагрузка — доля дохода на текущие платежи по долгам. Использование лимита — доля потраченных средств от общего лимита по картам.</p>
+        </fieldset>
+        <fieldset id="history" hidden disabled>
+            <div class="demo-note" id="demo-note">
+                <svg class="icon" aria-hidden="true"><use href="/static/icons.svg#info"/></svg>
+                <div>
+                    <strong>Только в демоверсии</strong>
+                    <p>В банковском приложении этого шага не будет. Сведения о кредитах и просрочках заполнятся автоматически. Здесь введите их вручную.</p>
+                </div>
+            </div>
+            <h3>Действующие кредиты</h3>
+            <div class="counter-row">
+                <label for="open-loans">Открытые кредиты и кредитные линии</label>
+                <input id="open-loans" type="number" name="NumberOfOpenCreditLinesAndLoans" min="0" required placeholder="—">
+            </div>
+            <div class="counter-row">
+                <label for="property-loans">Кредиты на недвижимость</label>
+                <input id="property-loans" type="number" name="NumberRealEstateLoansOrLines" min="0" required placeholder="—">
+            </div>
+            <div class="late-head">
+                <h3>Случаи просрочки</h3>
+                <button type="button" id="no-late">Просрочек не было</button>
+            </div>
+            <div class="counter-row">
+                <label for="late-short">Просрочки на 30–59 дней</label>
+                <input id="late-short" type="number" name="NumberOfTime30-59DaysPastDueNotWorse" min="0" required placeholder="—">
+            </div>
+            <div class="counter-row">
+                <label for="late-medium">Просрочки на 60–89 дней</label>
+                <input id="late-medium" type="number" name="NumberOfTime60-89DaysPastDueNotWorse" min="0" required placeholder="—">
+            </div>
+            <div class="counter-row">
+                <label for="late-long">Просрочки на 90+ дней</label>
+                <input id="late-long" type="number" name="NumberOfTimes90DaysLate" min="0" required placeholder="—">
+            </div>
+            <p class="hint">Укажите количество для каждой строки. Если таких кредитов или просрочек нет, введите 0.</p>
+        </fieldset>
+        <fieldset id="review" hidden disabled>
+            <div class="review-head"><h3>Финансовое положение</h3><button type="button" class="link" data-edit="profile">Изменить</button></div>
+            <dl id="review-profile"></dl>
+            <div id="history-summary">
+                <div class="review-head"><h3>Кредитная история</h3><button type="button" class="link" data-edit="history">Изменить</button></div>
+                <dl id="review-history"></dl>
+            </div>
+            <p class="hint">После отправки сохранятся возраст, доход, долговая нагрузка, использование лимита и результат оценки. Кредит оформлен не будет.</p>
+        </fieldset>
+        <div id="outcome" hidden>
+            <div class="result-icon"><svg class="icon" aria-hidden="true"><use/></svg></div>
+            <p id="description"></p>
+        </div>
+        <p id="error" role="alert" hidden></p>
+        <div class="actions">
+            <button type="button" id="back" class="secondary">Назад</button>
+            <button type="submit" class="primary">Продолжить</button>
+        </div>
+    </form>
+</dialog>
+</body>
+</html>

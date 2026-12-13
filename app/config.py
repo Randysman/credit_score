@@ -27,3 +27,12 @@ API_VERSION = '1.0.0'
 INTERNAL_API_KEY = os.getenv(
     'INTERNAL_API_KEY'
 )
+
+DATABASE_URL = os.getenv(
+    'DATABASE_URL',
+    'postgresql+psycopg://credit_user:credit_password@localhost:5432/credit_scoring'
+)
+
+ANALYST_API_KEY = os.getenv(
+    'ANALYST_API_KEY'
+)
