@@ -7,12 +7,6 @@ from sklearn.impute import SimpleImputer
 
 class CreditPreprocessor(BaseEstimator, TransformerMixin):
     def __init__(self):
-        self.late_payment_features = [
-            'NumberOfTime30-59DaysPastDueNotWorse',
-            'NumberOfTime60-89DaysPastDueNotWorse',
-            'NumberOfTimes90DaysLate'
-        ]
-
         self.log_features = [
             'RevolvingUtilizationOfUnsecuredLines',
             'DebtRatio',
@@ -29,8 +23,7 @@ class CreditPreprocessor(BaseEstimator, TransformerMixin):
             'NumberOfTimes90DaysLate',
             'NumberRealEstateLoansOrLines',
             'NumberOfTime60-89DaysPastDueNotWorse',
-            'NumberOfDependents',
-            'HasUnknownDelinquencyHistory'
+            'NumberOfDependents'
         ]
 
         self.imputer = SimpleImputer(
@@ -69,18 +62,5 @@ class CreditPreprocessor(BaseEstimator, TransformerMixin):
             X['age'] == 0,
             'age'
         ] = np.nan
-
-        X['HasUnknownDelinquencyHistory'] = (
-            X[self.late_payment_features]
-            .eq(98)
-            .all(axis=1)
-            .astype(int)
-        )
-
-        for feature in self.late_payment_features:
-            X.loc[
-                X[feature] == 98,
-                feature
-            ] = np.nan
 
         return X

@@ -54,6 +54,11 @@ catboost_model = CatBoostClassifier(
     depth=6,
     bagging_temperature=1.0,
     loss_function='Logloss',
+    monotone_constraints={
+        'NumberOfTime30-59DaysPastDueNotWorse': 1,
+        'NumberOfTime60-89DaysPastDueNotWorse': 1,
+        'NumberOfTimes90DaysLate': 1
+    },
     random_seed=RANDOM_STATE,
     verbose=False,
     allow_writing_files=False
