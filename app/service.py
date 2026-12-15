@@ -1,4 +1,3 @@
-
 import logging
 
 import numpy as np
@@ -30,10 +29,27 @@ class CreditScoringService:
     def __init__(
         self,
         model,
-        model_config: dict
+        model_config: dict,
+        usd_rub_rate: str | float | None
     ):
         self.model = model
         self.model_config = model_config
+
+        try:
+            self.usd_rub_rate = float(usd_rub_rate)
+
+        except (TypeError, ValueError, OverflowError) as error:
+            raise ValueError(
+                'Invalid USD/RUB exchange rate'
+            ) from error
+
+        if (
+            not np.isfinite(self.usd_rub_rate)
+            or self.usd_rub_rate <= 0
+        ):
+            raise ValueError(
+                'Exchange rate must be finite and positive'
+            )
 
         self.threshold = float(
             model_config['threshold']
@@ -91,8 +107,21 @@ class CreditScoringService:
                 f'Missing required features: {missing_features}'
             )
 
+        model_data = data.copy()
+
+        income_usd = (
+            model_data['MonthlyIncome'] / self.usd_rub_rate
+        )
+
+        if not np.isfinite(income_usd) or income_usd < 0:
+            raise InvalidRiskScoreError(
+                'Invalid converted monthly income'
+            )
+
+        model_data['MonthlyIncome'] = income_usd
+
         return pd.DataFrame(
-            [data],
+            [model_data],
             columns=RAW_FEATURES
         )
 

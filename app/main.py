@@ -22,6 +22,7 @@ from app.config import (
     MODEL_PATH,
     DATABASE_URL,
     ANALYST_API_KEY,
+    USD_RUB_RATE
 )
 from app.schemas import (
     CreditApplication,
@@ -114,7 +115,8 @@ async def lifespan(
     app.state.scoring_service = (
         CreditScoringService(
             model=model,
-            model_config=model_config
+            model_config=model_config,
+            usd_rub_rate=USD_RUB_RATE
         )
     )
     repository = ApplicationRepository(DATABASE_URL)

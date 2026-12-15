@@ -36,3 +36,7 @@ DATABASE_URL = os.getenv(
 ANALYST_API_KEY = os.getenv(
     'ANALYST_API_KEY'
 )
+
+USD_RUB_RATE = os.getenv(
+    'USD_RUB_RATE'
+)
