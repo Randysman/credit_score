@@ -24,8 +24,9 @@ from app.config import (
     ANALYST_API_KEY,
     USD_RUB_RATE
 )
+from app.credit_policy import evaluate_affordability
 from app.schemas import (
-    CreditApplication,
+    CreditRequest,
     ModelInfoResponse,
     PredictionResponse
 )
@@ -213,29 +214,48 @@ def health(
     summary='Preliminary assessment of a credit application'
 )
 def predict(
-    application: CreditApplication,
+    application: CreditRequest,
     request: Request
 ) -> PredictionResponse:
+
     data = application.model_dump(
-        by_alias=True
+        by_alias=True,
+        exclude={'loan'}
     )
 
-    service = (
-        request.app.state.scoring_service
+    service = request.app.state.scoring_service
+
+    affordability = evaluate_affordability(
+        monthly_income=application.MonthlyIncome,
+        debt_ratio=application.DebtRatio,
+        loan=application.loan
     )
 
     try:
         prediction = service.predict_risk(data)
+
     except InvalidRiskScoreError as error:
         raise HTTPException(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
             detail='Credit assessment is temporarily unavailable'
         ) from error
 
-    request.app.state.repository.save(data, prediction)
+    is_preapproved = (
+        prediction['risk_class'] == 'low'
+        and affordability['is_affordable']
+    )
+
+    request.app.state.repository.save(
+        data,
+        prediction
+    )
 
     return PredictionResponse(
-        status='preapproved' if prediction['risk_class'] == 'low' else 'not_preapproved'
+        status=(
+            'preapproved'
+            if is_preapproved
+            else 'not_preapproved'
+        )
     )
 
 

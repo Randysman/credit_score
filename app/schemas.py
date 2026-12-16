@@ -84,6 +84,37 @@ class CreditApplication(BaseModel):
         return value
 
 
+class LoanParameters(BaseModel):
+    model_config = ConfigDict(
+        extra='forbid',
+        allow_inf_nan=False,
+        strict=True
+    )
+
+    amount: int = Field(
+        ge=10000,
+        le=5000000,
+        description='Requested loan amount in RUB'
+    )
+
+    term_months: int = Field(
+        ge=3,
+        le=84,
+        description='Loan term in months'
+    )
+
+    annual_rate: float = Field(
+        ge=0,
+        le=100,
+        multiple_of=0.1,
+        description='Annual interest rate in percent'
+    )
+
+
+class CreditRequest(CreditApplication):
+    loan: LoanParameters
+
+
 class PredictionResponse(BaseModel):
     status: Literal['preapproved', 'not_preapproved']
     is_preliminary: bool = True
