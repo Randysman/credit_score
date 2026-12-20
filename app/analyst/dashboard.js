@@ -47,8 +47,12 @@ async function loadDashboard() {
         const data = await response.json();
         applications = data.applications;
         find('#total').textContent = data.total.toLocaleString('ru-RU');
-        find('#approval-rate').textContent = data.total ? percent.format(data.low_risk / data.total) : '—';
-        find('#approved').textContent = 'Низкий риск · ' + data.low_risk.toLocaleString('ru-RU');
+        find('#approval-rate').textContent = data.decided > 0
+            ? percent.format(data.approved / data.decided)
+            : '—';
+        find('#approved').textContent = data.decided > 0
+            ? `${data.approved} из ${data.decided} заявок с решением`
+            : 'Нет сохранённых решений';
         find('#high').textContent = data.high_risk.toLocaleString('ru-RU');
         find('#high-share').textContent = data.total
             ? percent.format(data.high_risk / data.total) + ' от всех оценок' : '—';
@@ -229,9 +233,11 @@ function openRecord(row, values) {
         pair.append(element('dt', label), element('dd', value));
         return pair;
     }));
-    find('#interpretation').textContent = high
-        ? 'Предварительное одобрение не получено.'
-        : 'Заявка предварительно одобрена. Сведений о выдаче кредита нет.';
+    find('#interpretation').textContent = row.is_preapproved == null
+        ? 'Решение по этой заявке не сохранено.'
+        : row.is_preapproved
+            ? 'Заявка предварительно одобрена.'
+            : 'Предварительное одобрение не получено.';
     find('#record').showModal();
 }
 

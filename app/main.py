@@ -247,7 +247,8 @@ def predict(
 
     request.app.state.repository.save(
         data,
-        prediction
+        prediction,
+        is_preapproved
     )
 
     return PredictionResponse(

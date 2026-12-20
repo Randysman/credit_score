@@ -32,7 +32,7 @@ class ApplicationRepository:
     def initialize(self) -> None:
         Base.metadata.create_all(self.engine)
 
-    def save(self, data: dict, prediction: dict) -> None:
+    def save(self, data: dict, prediction: dict, is_preapproved: bool) -> None:
         with self.sessions.begin() as session:
             session.add(ApplicationRecord(
                 application_type='full',
@@ -43,27 +43,41 @@ class ApplicationRepository:
                 default_probability=prediction['default_probability'],
                 risk_class=prediction['risk_class'],
                 threshold=prediction['threshold'],
+                is_preapproved=is_preapproved
             ))
 
     def summary(self) -> dict:
         with self.sessions() as session:
-            # Keep historical demo records out of both the totals and the latest 100.
             eligible = ApplicationRecord.application_type == 'full'
-            total, high, average = session.execute(
+
+            total, high, average, decided, approved = session.execute(
                 select(
                     func.count(),
                     func.count().filter(ApplicationRecord.risk_class == 'high'),
                     func.avg(ApplicationRecord.default_probability),
+                    func.count(ApplicationRecord.is_preapproved),
+                    func.count().filter(ApplicationRecord.is_preapproved.is_(True))
                 ).where(eligible)
             ).one()
-            recent = session.scalars(select(ApplicationRecord).where(eligible).order_by(
-                ApplicationRecord.created_at.desc(), ApplicationRecord.id.desc()
-            ).limit(100)).all()
+
+            recent = session.scalars(
+                select(ApplicationRecord)
+                .where(eligible)
+                .order_by(
+                    ApplicationRecord.created_at.desc(),
+                    ApplicationRecord.id.desc()
+                )
+                .limit(100)
+            ).all()
+
             return {
                 'total': total,
                 'high_risk': high,
                 'low_risk': total - high,
                 'average_probability': float(average or 0),
+                'decided': decided,
+                'approved': approved,
+                'rejected': decided - approved,
                 'applications': [
                     {
                         'id': row.id,
@@ -75,7 +89,8 @@ class ApplicationRepository:
                         'threshold': row.threshold,
                         'probability': row.default_probability,
                         'risk_class': row.risk_class,
+                        'is_preapproved': row.is_preapproved
                     }
                     for row in recent
-                ],
+                ]
             }
