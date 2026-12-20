@@ -21,6 +21,7 @@ class ApplicationRecord(Base):
     default_probability: Mapped[float] = mapped_column(Float)
     risk_class: Mapped[str] = mapped_column(String(8), index=True)
     threshold: Mapped[float] = mapped_column(Float)
+    is_preapproved: Mapped[bool | None] = mapped_column(nullable=True)
 
 
 class ApplicationRepository:
