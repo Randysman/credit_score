@@ -5,6 +5,16 @@ from sklearn.base import BaseEstimator, TransformerMixin
 from sklearn.impute import SimpleImputer
 
 
+def remove_reserved_values(df: pd.DataFrame) -> pd.DataFrame:
+    columns = [
+        'NumberOfTime30-59DaysPastDueNotWorse',
+        'NumberOfTime60-89DaysPastDueNotWorse',
+        'NumberOfTimes90DaysLate'
+    ]
+
+    return df.loc[~df[columns].isin([96, 98]).any(axis=1)]
+
+
 class CreditPreprocessor(BaseEstimator, TransformerMixin):
     def __init__(self):
         self.log_features = [

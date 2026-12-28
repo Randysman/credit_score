@@ -16,7 +16,7 @@ from sklearn.metrics import (
 
 from catboost import CatBoostClassifier
 
-from src.preprocessing import CreditPreprocessor
+from src.preprocessing import CreditPreprocessor, remove_reserved_values
 
 
 RANDOM_STATE = 42
@@ -63,6 +63,8 @@ def main():
         DATA_DIR / 'train.csv',
         index_col='Id'
     )
+
+    df = remove_reserved_values(df)
 
     X = df.drop(
         columns=TARGET
