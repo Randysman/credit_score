@@ -85,3 +85,4 @@ wheels/
 catboost_info
 /catboost_info
 ./catboost_info
+/experiments/

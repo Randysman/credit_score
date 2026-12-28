@@ -1,4 +1,7 @@
+from datetime import datetime, timezone
 from pathlib import Path
+from tempfile import TemporaryDirectory
+from uuid import uuid4
 
 import joblib
 import pandas as pd
@@ -23,12 +26,41 @@ FINAL_THRESHOLD = 0.175
 BASE_DIR = Path(__file__).resolve().parent.parent
 
 DATA_DIR = BASE_DIR / 'data'
-MODELS_DIR = BASE_DIR / 'models'
+EXPERIMENTS_DIR = BASE_DIR / 'experiments'
+
+
+def save_experiment(pipeline, config: dict) -> Path:
+    EXPERIMENTS_DIR.mkdir(
+        parents=True,
+        exist_ok=True
+    )
+
+    timestamp = datetime.now(timezone.utc).strftime('%Y%m%d_%H%M%S')
+    run_id = f'run_{timestamp}_{uuid4().hex[:8]}'
+    destination = EXPERIMENTS_DIR / run_id
+
+    with TemporaryDirectory(dir=EXPERIMENTS_DIR) as temp:
+        staging = Path(temp) / run_id
+        staging.mkdir()
+
+        joblib.dump(
+            pipeline,
+            staging / 'credit_scoring_pipeline.joblib'
+        )
+
+        joblib.dump(
+            {**config, 'model_version': run_id},
+            staging / 'model_config.joblib'
+        )
+
+        staging.rename(destination)
+
+    return destination
 
 
 def main():
     df = pd.read_csv(
-        DATA_DIR/'train.csv',
+        DATA_DIR / 'train.csv',
         index_col='Id'
     )
 
@@ -38,7 +70,6 @@ def main():
 
     y = df[TARGET]
 
-
     X_train, X_valid, y_train, y_valid = train_test_split(
         X,
         y,
@@ -46,7 +77,6 @@ def main():
         random_state=RANDOM_STATE,
         stratify=y
     )
-
 
     catboost_model = CatBoostClassifier(
         random_strength=2.0,
@@ -66,7 +96,6 @@ def main():
         allow_writing_files=False
     )
 
-
     final_pipeline = Pipeline([
         (
             'preprocessor',
@@ -78,17 +107,14 @@ def main():
         )
     ])
 
-
     final_pipeline.fit(
         X_train,
         y_train
     )
 
-
     valid_proba = final_pipeline.predict_proba(
         X_valid
     )[:, 1]
-
 
     roc_auc = roc_auc_score(
         y_valid,
@@ -105,27 +131,12 @@ def main():
         valid_proba
     )
 
-
     print(f'ROC-AUC: {roc_auc:.4f}')
-    print(f'PR-AUC: {pr_auc:.4f}')
+    print(f'Average Precision: {pr_auc:.4f}')
     print(f'Brier Score: {brier:.4f}')
-
-
-    MODELS_DIR.mkdir(
-        parents=True,
-        exist_ok=True
-    )
-
-
-    joblib.dump(
-        final_pipeline,
-        MODELS_DIR / 'credit_scoring_pipeline.joblib'
-    )
-
 
     model_config = {
         'model_name': 'credit_scoring_catboost',
-        'model_version': '1.0.0',
         'model_type': 'CatBoostClassifier',
         'threshold': FINAL_THRESHOLD,
         'target': TARGET,
@@ -137,13 +148,12 @@ def main():
         }
     }
 
-    joblib.dump(
-        model_config,
-        MODELS_DIR / 'model_config.joblib'
+    output_dir = save_experiment(
+        final_pipeline,
+        model_config
     )
 
-
-    print('\nModel artifacts saved successfully.')
+    print(f'Experiment saved to {output_dir}')
 
 
 if __name__ == '__main__':
